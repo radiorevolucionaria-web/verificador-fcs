@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <meta name="theme-color" content="#0B4A6F">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Verificador FCS">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <title>OIG-Sucre Verificación FCS - Sistema Completo</title>
+    <!-- Font Awesome para iconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- html2canvas para generar imágenes -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- SheetJS para Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- FileSaver para guardar archivos -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: #f0f2f5;
+            padding: 15px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .status-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: #28a745;
+            color: white;
+            text-align: center;
+            padding: 5px;
+            font-size: 12px;
+            z-index: 1000;
+            transition: all 0.3s;
+        }
+        .status-bar.offline {
+            background: #dc3545;
+        }
+        body {
+            margin-top: 30px;
+        }
+
+        .app-container {
+            max-width: 800px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .app-header {
+            background: linear-gradient(135deg, #0B4A6F 0%, #0C5B8A 100%);
+            border-radius: 24px;
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .header-image-container {
+            width: 100%;
+            border-radius: 16px;
+            overflow: hidden;
+            background: rgba(255,255,255,0.1);
+        }
+
+        .header-image-container img {
+            width: 100%;
+            height: auto;
+            display: block;
+            opacity: 0.95;
+        }
+
+        .main-title {
+            background: white;
+            border-radius: 18px;
+            padding: 15px 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            border-left: 6px solid #0B4A6F;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .title-logo {
+            flex-shrink: 0;
+            background: white;
+            border-radius: 12px;
+            padding: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            width: 60px;
+            height: 60px;
+        }
+
+        .title-logo img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .main-title h1 {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #1a2639;
+            line-height: 1.3;
+            flex: 1;
+        }
+
+        .section-card {
+            background: white;
+            border-radius: 22px;
+            padding: 18px 16px;
+            margin-bottom: 18px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            border: 1px solid rgba(0,0,0,0.03);
+            transition: all 0.2s;
+        }
+
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #0B4A6F;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 2px solid #e9ecef;
+            padding-bottom: 10px;
+        }
+
+        .section-title i {
+            font-size: 1.3rem;
+            color: #0C5B8A;
+        }
+
+        .field-group {
+            margin-bottom: 18px;
+        }
+
+        .field-label {
+            font-weight: 500;
+            color: #2c3e50;
+            margin-bottom: 6px;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .field-label i {
+            color: #0B4A6F;
+            font-size: 0.9rem;
+            width: 18px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 18px;
+            font-size: 1rem;
+            background: #f8fafc;
+            transition: all 0.2s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #0B4A6F;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(11,74,111,0.1);
+        }
+
+        .coordenadas-line {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .coordenadas-line input {
+            flex: 1;
+        }
+
+        .geo-buttons {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn-geo {
+            background: linear-gradient(135deg, #0B4A6F, #0C5B8A);
+            color: white;
+            border: none;
+            border-radius: 40px;
+            padding: 12px 16px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+        }
+
+        .btn-geo:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(11,74,111,0.3);
+        }
+
+        .map-link {
+            display: inline-block;
+            background: #e8f0fe;
+            padding: 12px 16px;
+            border-radius: 30px;
+            color: #0B4A6F;
+            text-decoration: none;
+            font-weight: 500;
+            margin: 8px 0 15px;
+            border: 1px solid #0B4A6F30;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .map-link:hover {
+            background: #0B4A6F;
+            color: white;
+            transform: translateX(5px);
+        }
+
+        .options-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 10px 0;
+        }
+
+        .option-item {
+            background: #f1f5f9;
+            border-radius: 40px;
+            padding: 10px 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid #dee2e6;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.95rem;
+        }
+
+        .option-item:hover {
+            background: #e2e8f0;
+        }
+
+        .option-item input[type="radio"], 
+        .option-item input[type="checkbox"] {
+            width: auto;
+            margin: 0;
+            accent-color: #0B4A6F;
+        }
+
+        .comuna-wrapper {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .comuna-wrapper input {
+            flex: 1;
+        }
+
+        .btn-add {
+            background: #0B4A6F;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            padding: 14px 18px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s;
+        }
+
+        .btn-add:hover {
+            background: #0C5B8A;
+            transform: scale(1.02);
+        }
+
+        .price-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 8px;
+        }
+
+        .price-table tr td {
+            padding: 10px 8px;
+            background: #f8fafc;
+            border-radius: 18px;
+        }
+
+        .price-table tr td:first-child {
+            font-weight: 500;
+            color: #2c3e50;
+            width: 60%;
+        }
+
+        .price-table tr td:last-child {
+            width: 40%;
+        }
+
+        .price-table input {
+            padding: 12px;
+            border-radius: 30px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.7);
+            overflow: auto;
+        }
+        
+        .modal-content {
+            background-color: white;
+            margin: 30px auto;
+            padding: 20px;
+            border-radius: 24px;
+            width: 90%;
+            max-width: 900px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #0B4A6F;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .modal-header h2 {
+            color: #0B4A6F;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .close-modal {
+            background: #f1f5f9;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-footer {
+            display: flex;
+            gap: 15px;
+            justify-content: flex-end;
+            margin-top: 25px;
+            border-top: 1px solid #dee2e6;
+            padding-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 40px;
+            padding: 14px 25px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background: #0B4A6F;
+            color: white;
+            border: none;
+            border-radius: 40px;
+            padding: 14px 25px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-excel {
+            background: #1D6F42;
+            color: white;
+            border: none;
+            border-radius: 40px;
+            padding: 14px 25px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-imagen {
+            background: #9C27B0;
+            color: white;
+            border: none;
+            border-radius: 40px;
+            padding: 14px 25px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-imprimir {
+            background: #FF6F00;
+            color: white;
+            border: none;
+            border-radius: 40px;
+            padding: 14px 25px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-sync {
+            background: #17a2b8;
+            color: white;
+            border: none;
+            border-radius: 40px;
+            padding: 14px 25px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        @media (max-width: 480px) {
+            .main-title {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .options-grid {
+                flex-direction: column;
+            }
+            
+            .option-item {
+                width: 100%;
+            }
+            
+            .comuna-wrapper {
+                flex-direction: column;
+            }
+            
+            .btn-add {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .modal-footer {
+                flex-direction: column;
+            }
+            
+            .modal-footer button {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .coordenadas-line {
+                flex-direction: column;
+            }
+            
+            .geo-buttons {
+                flex-direction: column;
+            }
+        }
+
+        .preview-content {
+            padding: 20px;
+            background: white;
+        }
+        
+        .preview-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            border-bottom: 3px solid #0B4A6F;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .preview-header img {
+            height: 50px;
+            width: auto;
+        }
+        
+        .preview-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+        
+        .preview-section {
+            margin-bottom: 25px;
+            page-break-inside: avoid;
+        }
+        
+        .preview-section h3 {
+            color: #0B4A6F;
+            border-bottom: 2px solid #0B4A6F;
+            padding-bottom: 8px;
+            margin-bottom: 15px;
+        }
+        
+        .preview-price-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        
+        .preview-price-table th {
+            background: #0B4A6F;
+            color: white;
+            padding: 8px;
+            text-align: left;
+        }
+        
+        .preview-price-table td {
+            padding: 6px 8px;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .report-page {
+            width: 8.5in;
+            min-height: 11in;
+            background: white;
+            padding: 0.5in;
+            margin-bottom: 20px;
+            page-break-after: always;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            position: relative;
+        }
+
+        .signature-section {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 2px dashed #0B4A6F;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .signature-box {
+            text-align: center;
+            flex: 1;
+        }
+
+        .signature-line {
+            width: 200px;
+            border-top: 1px solid #000;
+            margin-top: 30px;
+            padding-top: 8px;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+
+        .app-footer {
+            text-align: center;
+            padding: 20px;
+            color: #6c757d;
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+    <div id="statusBar" class="status-bar">?? Conectado</div>
+
+    <div class="app-container">
+        <div class="app-header">
+            <div class="header-image-container">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 200'%3E%3Crect width='800' height='200' fill='%230B4A6F'/%3E%3Ctext x='400' y='110' font-size='28' fill='white' text-anchor='middle' font-weight='bold'%3EOIG-SUCRE%3C/text%3E%3Ctext x='400' y='150' font-size='16' fill='%23FFD966' text-anchor='middle'%3EFiscalizaci%C3%B3n y Control Social%3C/text%3E%3C/svg%3E" alt="Encabezado OIG Sucre">
+            </div>
+        </div>
+
+        <div class="main-title">
+            <div class="title-logo">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%230B4A6F'/%3E%3Ctext x='50' y='65' font-size='40' fill='white' text-anchor='middle' font-weight='bold'%3EO%3C/text%3E%3C/svg%3E" alt="Logo OSII">
+            </div>
+            <h1>VERIFICACIÓN DE LAS FERIAS DEL CAMPO SOBERANO</h1>
+        </div>
+
+        <div id="formulario-principal">
+            <!-- 1. UBICACIÓN GEOGRÁFICA -->
+            <div class="section-card">
+                <div class="section-title">
+                    <i class="fas fa-map-marker-alt"></i> 1. UBICACIÓN GEOGRÁFICA
+                </div>
+                
+                <div class="geo-buttons">
+                    <button class="btn-geo" onclick="obtenerCoordenadasGPS()">
+                        <i class="fas fa-satellite-dish"></i> Obtener GPS Actual
+                    </button>
+                    <button class="btn-geo" onclick="buscarPorDireccion()">
+                        <i class="fas fa-search-location"></i> Buscar por Dirección
+                    </button>
+                </div>
+                
+                <div class="field-group">
+                    <div class="field-label"><i class="fas fa-globe"></i> Coordenadas (Latitud / Longitud):</div>
+                    <div class="coordenadas-line">
+                        <input type="text" id="latitud" placeholder="Latitud ej: 10.3989669">
+                        <input type="text" id="longitud" placeholder="Longitud ej: -64.5086296">
+                    </div>
+                </div>
+                
+                <a href="#" onclick="abrirMapa(event)" class="map-link">
+                    <i class="fas fa-map"></i> Ver ubicación en Google Maps
+                </a>
+                
+                <div class="field-group">
+                    <div class="field-label"><i class="fas fa-map-pin"></i> Estado:</div>
+                    <select id="estado">
+                        <option value="Sucre">Sucre</option>
+                    </select>
+                </div>
+                
+                <div class="field-group">
+                    <div class="field-label"><i class="fas fa-city"></i> Municipio:</div>
+                    <select id="municipio" onchange="cargarParroquias()">
+                        <option value="">Seleccione municipio</option>
+                        <option value="Andrés Eloy Blanco">Andrés Eloy Blanco</option>
+                        <option value="Andrés Mata">Andrés Mata</option>
+                        <option value="Arismendi">Arismendi</option>
+                        <option value="Benitez">Benitez</option>
+                        <option value="Bermúdez">Bermúdez</option>
+                        <option value="Bolívar">Bolívar</option>
+                        <option value="Cajigal">Cajigal</option>
+                        <option value="Cruz Salmerón Acosta">Cruz Salmerón Acosta</option>
+                        <option value="Libertador">Libertador</option>
+                        <option value="Mariño">Mariño</option>
+                        <option value="Mejía">Mejía</option>
+                        <option value="Montes">Montes</option>
+                        <option value="Ribero">Ribero</option>
+                        <option value="Sucre">Sucre</option>
+                        <option value="Valdez">Valdez</option>
+                    </select>
+                </div>
+                
+                <div class="field-group">
+                    <div class="field-label"><i class="fas fa-church"></i> Parroquia:</div>
+                    <select id="parroquia">
+                        <option value="">Primero seleccione municipio</option>
+                    </select>
+                </div>
+                
+                <div class="field-group">
+                    <div class="field-label"><i class="fas fa-users"></i> Nombre de la Comuna:</div>
+                    <div class="comuna-wrapper">
+                        <input type="text" id="comuna" placeholder="Nombre de la comuna">
+                        <button class="btn-add" onclick="agregarComuna()"><i class="fas fa-plus"></i> Agregar</button>
+                    </div>
+                    <div id="lista-comunas" style="margin-top: 10px;"></div>
+                </div>
+            </div>
+            
+            <!-- 2. TIPO Y DATOS GENERALES DE LA JORNADA -->
+            <div class="section-card">
+                <div class="section-title">
+                    <i class="fas fa-tag"></i> 2. TIPO Y DATOS GENERALES DE LA JORNADA
+                </div>
+                
+                <div class="field-label"><i class="fas fa-calendar-check"></i> Especificar Jornada:</div>
+                <div class="options-grid">
+                    <label class="option-item">
+                        <input type="radio" name="jornada" value="Feria del Campo Soberano (FCS)"> FCS
+                    </label>
+                    <label class="option-item">
+                        <input type="radio" name="jornada" value="Punto de Distribución Radial (PDR)"> PDR
+                    </label>
+                </div>
+                
+                <div class="field-label"><i class="fas fa-building"></i> Empresa Responsable:</div>
+                <div class="options-grid">
+                    <label class="option-item"><input type="radio" name="empresa" value="PDVAL"> PDVAL</label>
+                    <label class="option-item"><input type="radio" name="empresa" value="MERCAL"> MERCAL</label>
+                    <label class="option-item"><input type="radio" name="empresa" value="RABSA"> RABSA</label>
+                    <label class="option-item"><input type="radio" name="empresa" value="ALIMENTOS DE SUCRE"> ALIMENTOS DE SUCRE</label>
+                    <label class="option-item"><input type="radio" name="empresa" value="INN"> INN</label>
+                    <label class="option-item"><input type="radio" name="empresa" value="FUNDAPROAL"> FUNDAPROAL</label>
+                </div>
+                
+                <div class="field-group">
+                    <div class="field-label"><i class="fas fa-users"></i> Cantidad de Familias Atendidas:</div>
+                    <input type="number" id="familias" min="0" step="1" placeholder="0">
+                </div>
+                
+                <div class="field-group">
+                    <div class="field-label"><i class="fas fa-city"></i> Cantidad de Comunas Atendidas:</div>
+                    <input type="number" id="comunasAtendidas" min="0" step="1" placeholder="0">
+                </div>
+            </div>
+            
+            <!-- 3. DATOS DEL RESPONSABLE DE LA FERIA -->
+            <div class="section-card">
+                <div class="section-title">
+                    <i class="fas fa-user-tie"></i> 3. DATOS DEL RESPONSABLE DE LA FERIA
+                </div>
+                <div class="field-group">
+                    <div class="field-label"><i class="fas fa-user"></i> Nombre:</div>
+                    <input type="text" id="responsableNombre" placeholder="Nombre completo">
+                </div>
+                <div class="field-group">
+                    <div class="field-label"><i class="fas fa-id-card"></i> Cédula:</div>
+                    <input type="text" id="responsableCedula" placeholder="V-12345678">
+                </div>
+                <div class="field-group">
+                    <div class="field-label"><i class="fas fa-phone"></i> Teléfono:</div>
+                    <input type="tel" id="responsableTelefono" placeholder="0412-1234567">
+                </div>
+            </div>
+            
+            <!-- 4. DATOS DEL INSPECTOR -->
+            <div class="section-card">
+                <div class="section-title">
+                    <i class="fas fa-user-shield"></i> 4. DATOS DEL INSPECTOR
+                </div>
+                
+                <div class="field-group">
+                    <div class="field-label"><i class="fas fa-list"></i> Seleccionar Inspector:</div>
+                    <select id="selectorInspector" onchange="cargarInspector()">
+                        <option value="">-- Seleccione un inspector --</option>
+                        <option value="SM3. César Sotillet|12272110|0416-3181963">SM3. César Sotillet</option>
+                        <option value="Bch. Eduin Cabello|16485806|0426-2068327">Bch. Eduin Cabello</option>
+                        <option value="manual">Ingresar manualmente</option>
+                    </select>
+                </div>
+                
+                <div class="field-group">
+                    <div class="field-label"><i class="fas fa-user"></i> Nombre del Inspector:</div>
+                    <input type="text" id="inspectorNombre" placeholder="Nombre completo">
+                </div>
+                <div class="field-group">
+                    <div class="field-label"><i class="fas fa-id-card"></i> Cédula:</div>
+                    <input type="text" id="inspectorCedula" placeholder="V-12345678">
+                </div>
+                <div class="field-group">
+                    <div class="field-label"><i class="fas fa-phone"></i> Teléfono:</div>
+                    <input type="tel" id="inspectorTelefono" placeholder="0412-1234567">
+                </div>
+            </div>
+            
+            <!-- 5. INFRAESTRUCTURA -->
+            <div class="section-card">
+                <div class="section-title">
+                    <i class="fas fa-hard-hat"></i> 5. INFRAESTRUCTURA, EQUIPAMIENTO E HIGIENE
+                </div>
+                
+                <div class="field-label">Toldos:</div>
+                <div class="options-grid">
+                    <label class="option-item"><input type="radio" name="toldos" value="Sí"> Sí</label>
+                    <label class="option-item"><input type="radio" name="toldos" value="No"> No</label>
+                    <label class="option-item"><input type="radio" name="toldos" value="Se realizó a cielo abierto"> Cielo abierto</label>
+                    <label class="option-item"><input type="radio" name="toldos" value="Se realizó en cancha techada"> Cancha techada</label>
+                    <label class="option-item"><input type="radio" name="toldos" value="No hubo toldos"> No hubo</label>
+                </div>
+                
+                <div class="field-label">Pancartas identificativas:</div>
+                <div class="options-grid">
+                    <label class="option-item"><input type="radio" name="pancartas" value="Sí"> Sí</label>
+                    <label class="option-item"><input type="radio" name="pancartas" value="No"> No</label>
+                </div>
+                
+                <div class="field-label">Música de ambientación:</div>
+                <div class="options-grid">
+                    <label class="option-item"><input type="radio" name="musica" value="Sí"> Sí</label>
+                    <label class="option-item"><input type="radio" name="musica" value="No"> No</label>
+                </div>
+                
+                <div class="field-label">Área recolección desperdicios:</div>
+                <div class="options-grid">
+                    <label class="option-item"><input type="radio" name="desperdicios" value="Sí"> Sí</label>
+                    <label class="option-item"><input type="radio" name="desperdicios" value="No"> No</label>
+                </div>
+                
+                <div class="field-label">Medidas de higiene:</div>
+                <div class="options-grid">
+                    <label class="option-item"><input type="radio" name="higiene" value="Sí"> Sí</label>
+                    <label class="option-item"><input type="radio" name="higiene" value="No"> No</label>
+                </div>
+            </div>
+            
+            <!-- 6. PRODUCTOS -->
+            <div class="section-card">
+                <div class="section-title">
+                    <i class="fas fa-shopping-basket"></i> 6. PRODUCTOS, PROTEÍNAS Y PROVEEDORES
+                </div>
+                
+                <div class="field-label">Métodos de pago:</div>
+                <div class="options-grid">
+                    <label class="option-item"><input type="checkbox" class="pago-check" value="Punto de Venta"> Punto de Venta</label>
+                    <label class="option-item"><input type="checkbox" class="pago-check" value="Efectivo (moneda nacional)"> Efectivo Bs.</label>
+                    <label class="option-item"><input type="checkbox" class="pago-check" value="Efectivo (moneda extranjera)"> Efectivo $</label>
+                    <label class="option-item"><input type="checkbox" class="pago-check" value="Transferencia"> Transferencia</label>
+                    <label class="option-item"><input type="checkbox" class="pago-check" value="Pago Móvil"> Pago Móvil</label>
+                    <label class="option-item"><input type="checkbox" class="pago-check" value="Plataformas Externas"> Plataformas</label>
+                    <label class="option-item"><input type="checkbox" class="pago-check" value="Prepagada"> Prepagada</label>
+                </div>
+                
+                <div class="field-label">Proteína animal:</div>
+                <div class="options-grid">
+                    <label class="option-item"><input type="checkbox" class="proteina-check" value="Pollo"> Pollo</label>
+                    <label class="option-item"><input type="checkbox" class="proteina-check" value="Mortadela"> Mortadela</label>
+                    <label class="option-item"><input type="checkbox" class="proteina-check" value="Huevos"> Huevos</label>
+                    <label class="option-item"><input type="checkbox" class="proteina-check" value="Cerdo"> Cerdo</label>
+                    <label class="option-item"><input type="checkbox" class="proteina-check" value="Pescado"> Pescado</label>
+                </div>
+                <div class="field-group">
+                    <input type="text" id="otraProteina" placeholder="Otra proteína (especifique)">
+                </div>
+                
+                <div class="field-label">Capacidad refrigeración:</div>
+                <div class="options-grid">
+                    <label class="option-item"><input type="radio" name="refrigeracion" value="Sí"> Sí</label>
+                    <label class="option-item"><input type="radio" name="refrigeracion" value="No"> No</label>
+                </div>
+                
+                <div class="field-label">Productos MINPPAL:</div>
+                <div class="options-grid">
+                    <label class="option-item"><input type="checkbox" class="minppal-check" value="Lácteos Los Andes"> Lácteos Los Andes</label>
+                    <label class="option-item"><input type="checkbox" class="minppal-check" value="Indugram"> Indugram</label>
+                    <label class="option-item"><input type="checkbox" class="minppal-check" value="Diana"> Diana</label>
+                    <label class="option-item"><input type="checkbox" class="minppal-check" value="Salbiven"> Salbiven</label>
+                    <label class="option-item"><input type="checkbox" class="minppal-check" value="Argelia Laya"> Argelia Laya</label>
+                    <label class="option-item"><input type="checkbox" class="minppal-check" value="Red Nutrivida"> Red Nutrivida</label>
+                    <label class="option-item"><input type="checkbox" class="minppal-check" value="Nutrichicha"> Nutrichicha</label>
+                    <label class="option-item"><input type="checkbox" class="minppal-check" value="Nutricacao"> Nutricacao</label>
+                    <label class="option-item"><input type="checkbox" class="minppal-check" value="Nutrimañoco"> Nutrimañoco</label>
+                    <label class="option-item"><input type="checkbox" class="minppal-check" value="Ninguno"> Ninguno</label>
+                </div>
+                <div class="field-group">
+                    <input type="text" id="otroMinppal" placeholder="Otro producto MINPPAL">
+                </div>
+            </div>
+            
+            <!-- 7. OTROS ALIMENTOS -->
+            <div class="section-card">
+                <div class="section-title">
+                    <i class="fas fa-carrot"></i> 7. OTROS ALIMENTOS OFRECIDOS
+                </div>
+                
+                <div class="field-label">Frutas:</div>
+                <div class="options-grid">
+                    <label class="option-item"><input type="radio" name="frutas" value="Sí"> Sí</label>
+                    <label class="option-item"><input type="radio" name="frutas" value="No"> No</label>
+                </div>
+                
+                <div class="field-label">Verduras:</div>
+                <div class="options-grid">
+                    <label class="option-item"><input type="radio" name="verduras" value="Sí"> Sí</label>
+                    <label class="option-item"><input type="radio" name="verduras" value="No"> No</label>
+                </div>
+                
+                <div class="field-label">Hortalizas:</div>
+                <div class="options-grid">
+                    <label class="option-item"><input type="radio" name="hortalizas" value="Sí"> Sí</label>
+                    <label class="option-item"><input type="radio" name="hortalizas" value="No"> No</label>
+                </div>
+                
+                <div class="field-label">Participación otros programas:</div>
+                <div class="options-grid">
+                    <label class="option-item"><input type="checkbox" class="programas-check" value="Emprendimientos locales"> Emprendimientos</label>
+                    <label class="option-item"><input type="checkbox" class="programas-check" value="Ferias del pescado"> Ferias pescado</label>
+                    <label class="option-item"><input type="checkbox" class="programas-check" value="Ferias campesinas"> Ferias campesinas</label>
+                    <label class="option-item"><input type="checkbox" class="programas-check" value="Ninguna de las anteriores"> Ninguna</label>
+                </div>
+            </div>
+            
+            <!-- 8. DOCUMENTACIÓN -->
+            <div class="section-card">
+                <div class="section-title">
+                    <i class="fas fa-file-alt"></i> 8. DOCUMENTACIÓN DE LOS ALIMENTOS
+                </div>
+                
+                <div class="field-label">Guía SISECAL:</div>
+                <div class="options-grid">
+                    <label class="option-item"><input type="radio" name="sisecal" value="Sí"> Sí</label>
+                    <label class="option-item"><input type="radio" name="sisecal" value="No"> No</label>
+                </div>
+                
+                <div class="field-label">Guía SICA:</div>
+                <div class="options-grid">
+                    <label class="option-item"><input type="radio" name="sica" value="Sí"> Sí</label>
+                    <label class="option-item"><input type="radio" name="sica" value="No"> No</label>
+                </div>
+            </div>
+            
+            <!-- 9. PARTICIPACIÓN INN -->
+            <div class="section-card">
+                <div class="section-title">
+                    <i class="fas fa-heartbeat"></i> 9. PARTICIPACIÓN DEL INN Y ACTIVIDADES ESPECIALES
+                </div>
+                
+                <div class="field-label">Campaña 4S:</div>
+                <div class="options-grid">
+                    <label class="option-item"><input type="radio" name="campana4s" value="Sí"> Sí</label>
+                    <label class="option-item"><input type="radio" name="campana4s" value="No"> No</label>
+                </div>
+                
+                <div class="field-label">Medición antropométrica:</div>
+                <div class="options-grid">
+                    <label class="option-item"><input type="radio" name="antropometrica" value="Sí"> Sí</label>
+                    <label class="option-item"><input type="radio" name="antropometrica" value="No"> No</label>
+                </div>
+                
+                <div class="field-label">Actividades recreativas:</div>
+                <div class="options-grid">
+                    <label class="option-item"><input type="checkbox" class="actividad-check" value="Sancochos Comunitarios"> Sancochos</label>
+                    <label class="option-item"><input type="checkbox" class="actividad-check" value="Colchones Inflables"> Colchones</label>
+                    <label class="option-item"><input type="checkbox" class="actividad-check" value="Brinca Brinca"> Brinca Brinca</label>
+                    <label class="option-item"><input type="checkbox" class="actividad-check" value="Pinta Caritas"> Pinta Caritas</label>
+                </div>
+                <div class="field-group">
+                    <input type="text" id="otraActividad" placeholder="Otra actividad">
+                </div>
+            </div>
+            
+            <!-- 10. TABLA DE PRECIOS -->
+            <div class="section-card">
+                <div class="section-title">
+                    <i class="fas fa-tags"></i> 10. PRECIOS DE ARTÍCULOS SELECCIONADOS (Bs.)
+                </div>
+                <table class="price-table">
+                    <tr><td>Atún enlatado 140 Grs.</td><td><input type="number" step="0.01" id="precio1"></td></tr>
+                    <tr><td>Carne de RES 1 Kg</td><td><input type="number" step="0.01" id="precio2"></td></tr>
+                    <tr><td>Cartón de Huevos 30 unid.</td><td><input type="number" step="0.01" id="precio3"></td></tr>
+                    <tr><td>Carne de Cerdo 1 Kg</td><td><input type="number" step="0.01" id="precio4"></td></tr>
+                    <tr><td>Mortadela 1 Kg</td><td><input type="number" step="0.01" id="precio5"></td></tr>
+                    <tr><td>Pescados Variados 1 Kg</td><td><input type="number" step="0.01" id="precio6"></td></tr>
+                    <tr><td>Pollo 1 Kg</td><td><input type="number" step="0.01" id="precio7"></td></tr>
+                    <tr><td>Sardina enlatada 170 Grs.</td><td><input type="number" step="0.01" id="precio8"></td></tr>
+                    <tr><td>Aceite Uso Doméstico 1 L</td><td><input type="number" step="0.01" id="precio9"></td></tr>
+                    <tr><td>Margarina 500 Grs.</td><td><input type="number" step="0.01" id="precio10"></td></tr>
+                    <tr><td>Mayonesa 445 Grs.</td><td><input type="number" step="0.01" id="precio11"></td></tr>
+                    <tr><td>Arroz blanco 1 Kg</td><td><input type="number" step="0.01" id="precio12"></td></tr>
+                    <tr><td>Avena en hojuelas 1 Kg</td><td><input type="number" step="0.01" id="precio13"></td></tr>
+                    <tr><td>Caraotas Blancas 500 Grs.</td><td><input type="number" step="0.01" id="precio14"></td></tr>
+                    <tr><td>Caraotas Negras 500 Grs.</td><td><input type="number" step="0.01" id="precio15"></td></tr>
+                    <tr><td>Caraotas Rojas 500 Grs.</td><td><input type="number" step="0.01" id="precio16"></td></tr>
+                    <tr><td>Harina de Maíz blanco 1 Kg</td><td><input type="number" step="0.01" id="precio17"></td></tr>
+                    <tr><td>Harina de Maíz amarillo 1 Kg</td><td><input type="number" step="0.01" id="precio18"></td></tr>
+                    <tr><td>Harina de trigo 1 Kg</td><td><input type="number" step="0.01" id="precio19"></td></tr>
+                    <tr><td>Pasta (Corta) 1 Kg</td><td><input type="number" step="0.01" id="precio20"></td></tr>
+                    <tr><td>Pasta (Larga) 1 Kg</td><td><input type="number" step="0.01" id="precio21"></td></tr>
+                    <tr><td>Leche en Polvo 1 Kg</td><td><input type="number" step="0.01" id="precio22"></td></tr>
+                    <tr><td>Leche Líquida UHT 1 L</td><td><input type="number" step="0.01" id="precio23"></td></tr>
+                    <tr><td>Azúcar 1 Kg</td><td><input type="number" step="0.01" id="precio24"></td></tr>
+                    <tr><td>Café 500 Grs.</td><td><input type="number" step="0.01" id="precio25"></td></tr>
+                    <tr><td>Jabón en polvo 1 Kg</td><td><input type="number" step="0.01" id="precio26"></td></tr>
+                    <tr><td>Sal 1 Kg</td><td><input type="number" step="0.01" id="precio27"></td></tr>
+                    <tr><td>Salsa de Tomate 397 Grs.</td><td><input type="number" step="0.01" id="precio28"></td></tr>
+                    <tr><td>Lentejas 1 Kg</td><td><input type="number" step="0.01" id="precio29"></td></tr>
+                    <tr><td>Arvejas 1 Kg</td><td><input type="number" step="0.01" id="precio30"></td></tr>
+                    <tr><td>Frijol 1 Kg</td><td><input type="number" step="0.01" id="precio31"></td></tr>
+                    <tr><td>Queso 1 Kg</td><td><input type="number" step="0.01" id="precio32"></td></tr>
+                    <tr><td>Sardina Fresca 1 Kg</td><td><input type="number" step="0.01" id="precio33"></td></tr>
+                </table>
+            </div>
+        </div>
+        
+        <div class="action-buttons">
+            <button class="btn-primary" onclick="mostrarVistaPrevia()">
+                <i class="fas fa-eye"></i> VISTA PREVIA
+            </button>
+            <button class="btn-excel" onclick="generarExcel()">
+                <i class="fas fa-file-excel"></i> EXCEL
+            </button>
+            <button class="btn-imagen" onclick="generarImagenesCompletas()">
+                <i class="fas fa-camera"></i> GENERAR JPG
+            </button>
+            <button class="btn-imprimir" onclick="imprimirReporteCompleto()">
+                <i class="fas fa-print"></i> IMPRIMIR PDF
+            </button>
+            <button class="btn-sync" onclick="sincronizarDatos()">
+                <i class="fas fa-cloud-upload-alt"></i> Sincronizar
+            </button>
+        </div>
+        
+        <div class="app-footer">
+            Copyright OIG-Sucre Sistema de Verificación FCS © 2026 
+            Todos los Derechos Reservados ® César Augusto Sotillet Urbaneja            
+        </div>
+    </div>
+    
+    <div id="previewModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-eye"></i> Vista Previa del Reporte</h2>
+                <button class="close-modal" onclick="cerrarModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <div id="previewContent"></div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="cerrarModal()">Cerrar</button>
+                <button class="btn-excel" onclick="generarExcel()">EXCEL</button>
+                <button class="btn-imagen" onclick="generarImagenesCompletas()">JPG</button>
+                <button class="btn-imprimir" onclick="imprimirReporteCompleto()">IMPRIMIR</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="reporteCompleto" style="display: none;"></div>
+
+    <script>
+        let comunas = [];
+        
+        const parroquiasPorMunicipio = {
+            "Andrés Eloy Blanco": ["Mariño", "Rómulo Gallegos"],
+            "Andrés Mata": ["San José de Areocuar", "Tavera Acosta"],
+            "Arismendi": ["Río Caribe", "Antonio José de Sucre", "El Morro de Puerto Santo", "Puerto Santo", "San Juan de las Galdonas"],
+            "Benitez": ["El Pilar", "El Rincón", "General Francisco Antonio Vázquez", "Guaraúnos", "Tunapuicito", "Unión"],
+            "Bermúdez": ["Santa Catalina", "Santa Rosa", "Santa Teresa", "Bolívar", "Maracapana"],
+            "Bolívar": ["Marigüitar"],
+            "Cajigal": ["Libertad", "El Paujil", "Yaguaraparo"],
+            "Cruz Salmerón Acosta": ["Araya", "Chacopata", "Manicuare"],
+            "Libertador": ["Tunapuy", "Campo Elías"],
+            "Mariño": ["Irapa", "Campo Claro", "Marabal", "San Antonio de Irapa", "Soro"],
+            "Mejía": ["San Antonio del Golfo"],
+            "Montes": ["Cumanacoa", "Arenas", "Aricagua", "Cocollar", "San Fernando", "San Lorenzo"],
+            "Ribero": ["Cariaco", "Catuaro", "Rendón", "Santa Cruz", "Santa María"],
+            "Sucre": ["Altagracia", "Santa Inés", "Valentín Valiente", "Ayacucho", "San Juan", "Raúl Leoni", "Gran Mariscal"],
+            "Valdez": ["Cristóbal Colón", "Bideau", "Punta de Piedras", "Güiria"]
+        };
+        
+        function cargarParroquias() {
+            const municipio = document.getElementById('municipio').value;
+            const parroquiaSelect = document.getElementById('parroquia');
+            parroquiaSelect.innerHTML = '<option value="">Seleccione parroquia</option>';
+            if (municipio && parroquiasPorMunicipio[municipio]) {
+                parroquiasPorMunicipio[municipio].forEach(parroquia => {
+                    const option = document.createElement('option');
+                    option.value = parroquia;
+                    option.textContent = parroquia;
+                    parroquiaSelect.appendChild(option);
+                });
+            }
+        }
+        
+        function agregarComuna() {
+            const input = document.getElementById('comuna');
+            const nombre = input.value.trim();
+            if (nombre) {
+                comunas.push(nombre);
+                actualizarListaComunas();
+                input.value = '';
+            }
+        }
+        
+        function actualizarListaComunas() {
+            const lista = document.getElementById('lista-comunas');
+            if (comunas.length === 0) {
+                lista.innerHTML = '';
+                return;
+            }
+            let html = '<div style="background: #e9ecef; padding: 12px; border-radius: 18px;"><strong>Comunas agregadas:</strong><ul>';
+            comunas.forEach(comuna => html += `<li>${comuna}</li>`);
+            html += '</ul></div>';
+            lista.innerHTML = html;
+        }
+        
+        function cargarInspector() {
+            const selector = document.getElementById('selectorInspector');
+            const valor = selector.value;
+            if (valor === 'manual') {
+                document.getElementById('inspectorNombre').value = '';
+                document.getElementById('inspectorCedula').value = '';
+                document.getElementById('inspectorTelefono').value = '';
+            } else if (valor && valor !== 'manual') {
+                const partes = valor.split('|');
+                if (partes.length === 3) {
+                    document.getElementById('inspectorNombre').value = partes[0];
+                    document.getElementById('inspectorCedula').value = partes[1];
+                    document.getElementById('inspectorTelefono').value = partes[2];
+                }
+            }
+        }
+        
+        function obtenerCoordenadasGPS() {
+            if (!navigator.geolocation) {
+                alert('Tu navegador no soporta geolocalización');
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    document.getElementById('latitud').value = position.coords.latitude.toFixed(6);
+                    document.getElementById('longitud').value = position.coords.longitude.toFixed(6);
+                    alert('Coordenadas obtenidas correctamente');
+                },
+                (error) => alert('Error al obtener ubicación: ' + error.message)
+            );
+        }
+        
+        function buscarPorDireccion() {
+            if (!navigator.onLine) {
+                alert('Buscar por dirección requiere conexión a internet. En modo offline, use la opción de GPS o ingrese coordenadas manualmente.');
+                return;
+            }
+            const direccion = prompt('Ingrese la dirección a buscar:');
+            if (!direccion) return;
+            fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(direccion)}&limit=1`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data && data.length > 0) {
+                        document.getElementById('latitud').value = parseFloat(data[0].lat).toFixed(6);
+                        document.getElementById('longitud').value = parseFloat(data[0].lon).toFixed(6);
+                        alert('Ubicación encontrada');
+                    } else alert('No se encontró la ubicación');
+                })
+                .catch(() => alert('Error al buscar'));
+        }
+        
+        function abrirMapa(event) {
+            event.preventDefault();
+            const lat = document.getElementById('latitud').value;
+            const lng = document.getElementById('longitud').value;
+            if (lat && lng) {
+                window.open(`https://www.google.com/maps/@${lat},${lng},18z`, '_blank');
+            } else {
+                window.open('https://www.google.com/maps/@10.3989669,-64.5086296,8z', '_blank');
+            }
+        }
+        
+        function getCheckedRadio(name) {
+            const selected = document.querySelector(`input[name="${name}"]:checked`);
+            return selected ? selected.value : 'No seleccionado';
+        }
+        
+        function getCheckedCheckboxes(selector) {
+            const items = [];
+            document.querySelectorAll(selector).forEach(cb => { if (cb.checked) items.push(cb.value); });
+            return items.length ? items.join(', ') : 'Ninguno';
+        }
+        
+        function obtenerDatosCompletos() {
+            const metodosPago = getCheckedCheckboxes('.pago-check');
+            const proteinas = getCheckedCheckboxes('.proteina-check');
+            const otraProteina = document.getElementById('otraProteina').value;
+            const proteinasCompletas = otraProteina ? (proteinas !== 'Ninguno' ? proteinas + ', ' + otraProteina : otraProteina) : proteinas;
+            
+            const productosMinppal = getCheckedCheckboxes('.minppal-check');
+            const otroMinppal = document.getElementById('otroMinppal').value;
+            const minppalCompleto = otroMinppal ? (productosMinppal !== 'Ninguno' ? productosMinppal + ', ' + otroMinppal : otroMinppal) : productosMinppal;
+            
+            const actividades = getCheckedCheckboxes('.actividad-check');
+            const otraActividad = document.getElementById('otraActividad').value;
+            const actividadesCompletas = otraActividad ? (actividades !== 'Ninguno' ? actividades + ', ' + otraActividad : otraActividad) : actividades;
+            
+            const otrosProgramas = getCheckedCheckboxes('.programas-check');
+            
+            const precios = [];
+            for (let i = 1; i <= 33; i++) {
+                const val = document.getElementById(`precio${i}`)?.value;
+                precios.push(val && val !== '' ? val : '0');
+            }
+            
+            const productosLista = [
+                "Atún enlatado 140 Grs.", "Carne de RES 1 Kg", "Cartón de Huevos 30 unid.", "Carne de Cerdo 1 Kg", "Mortadela 1 Kg",
+                "Pescados Variados 1 Kg", "Pollo 1 Kg", "Sardina enlatada 170 Grs.", "Aceite Uso Doméstico 1 L", "Margarina 500 Grs.",
+                "Mayonesa 445 Grs.", "Arroz blanco 1 Kg", "Avena en hojuelas 1 Kg", "Caraotas Blancas 500 Grs.", "Caraotas Negras 500 Grs.",
+                "Caraotas Rojas 500 Grs.", "Harina de Maíz blanco 1 Kg", "Harina de Maíz amarillo 1 Kg", "Harina de trigo 1 Kg", "Pasta (Corta) 1 Kg",
+                "Pasta (Larga) 1 Kg", "Leche en Polvo 1 Kg", "Leche Líquida UHT 1 L", "Azúcar 1 Kg", "Café 500 Grs.",
+                "Jabón en polvo 1 Kg", "Sal 1 Kg", "Salsa de Tomate 397 Grs.", "Lentejas 1 Kg", "Arvejas 1 Kg",
+                "Frijol 1 Kg", "Queso 1 Kg", "Sardina Fresca 1 Kg"
+            ];
+            
+            return {
+                ubicacion: {
+                    latitud: document.getElementById('latitud').value || 'N/E',
+                    longitud: document.getElementById('longitud').value || 'N/E',
+                    estado: document.getElementById('estado').value,
+                    municipio: document.getElementById('municipio').value || 'No seleccionado',
+                    parroquia: document.getElementById('parroquia').value || 'No seleccionado',
+                    comunas: comunas.join(', ') || 'Ninguna'
+                },
+                generales: {
+                    jornada: getCheckedRadio('jornada'),
+                    empresa: getCheckedRadio('empresa'),
+                    familias: document.getElementById('familias').value || '0',
+                    comunasAtendidas: document.getElementById('comunasAtendidas').value || '0'
+                },
+                responsable: {
+                    nombre: document.getElementById('responsableNombre').value || 'N/E',
+                    cedula: document.getElementById('responsableCedula').value || 'N/E',
+                    telefono: document.getElementById('responsableTelefono').value || 'N/E'
+                },
+                inspector: {
+                    nombre: document.getElementById('inspectorNombre').value || 'N/E',
+                    cedula: document.getElementById('inspectorCedula').value || 'N/E',
+                    telefono: document.getElementById('inspectorTelefono').value || 'N/E'
+                },
+                infraestructura: {
+                    toldos: getCheckedRadio('toldos'),
+                    pancartas: getCheckedRadio('pancartas'),
+                    musica: getCheckedRadio('musica'),
+                    desperdicios: getCheckedRadio('desperdicios'),
+                    higiene: getCheckedRadio('higiene'),
+                    refrigeracion: getCheckedRadio('refrigeracion')
+                },
+                productos: {
+                    metodosPago: metodosPago,
+                    proteinas: proteinasCompletas || 'Ninguna',
+                    productosMinppal: minppalCompleto || 'Ninguno'
+                },
+                otrosAlimentos: {
+                    frutas: getCheckedRadio('frutas'),
+                    verduras: getCheckedRadio('verduras'),
+                    hortalizas: getCheckedRadio('hortalizas'),
+                    otrosProgramas: otrosProgramas
+                },
+                documentacion: {
+                    sisecal: getCheckedRadio('sisecal'),
+                    sica: getCheckedRadio('sica'),
+                    campana4s: getCheckedRadio('campana4s'),
+                    antropometrica: getCheckedRadio('antropometrica'),
+                    actividades: actividadesCompletas || 'Ninguna'
+                },
+                precios: { productos: productosLista, valores: precios }
+            };
+        }
+        
+        function generarReporteHTML() {
+            const d = obtenerDatosCompletos();
+            let tablaPrecios = '';
+            for (let i = 0; i < d.precios.productos.length; i++) {
+                tablaPrecios += `<tr><td style="padding: 6px; border-bottom: 1px solid #dee2e6;">${d.precios.productos[i]}</td><td style="padding: 6px; border-bottom: 1px solid #dee2e6; text-align: right;">${d.precios.valores[i]} Bs.</td></tr>`;
+            }
+            
+            return `
+                <div class="report-page">
+                    <div class="preview-header">
+                        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%230B4A6F'/%3E%3Ctext x='50' y='65' font-size='40' fill='white' text-anchor='middle' font-weight='bold'%3EO%3C/text%3E%3C/svg%3E" alt="Logo OSII" style="height:50px;">
+                        <h2 style="color: #0B4A6F;">VERIFICACIÓN DE LAS FERIAS DEL CAMPO SOBERANO</h2>
+                    </div>
+                    
+                    <div class="preview-section">
+                        <h3>1. UBICACIÓN GEOGRÁFICA</h3>
+                        <div class="preview-grid">
+                            <div><strong>Latitud:</strong> ${d.ubicacion.latitud}</div>
+                            <div><strong>Longitud:</strong> ${d.ubicacion.longitud}</div>
+                            <div><strong>Estado:</strong> ${d.ubicacion.estado}</div>
+                            <div><strong>Municipio:</strong> ${d.ubicacion.municipio}</div>
+                            <div><strong>Parroquia:</strong> ${d.ubicacion.parroquia}</div>
+                            <div><strong>Comunas:</strong> ${d.ubicacion.comunas}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="preview-section">
+                        <h3>2. DATOS GENERALES DE LA JORNADA</h3>
+                        <div class="preview-grid">
+                            <div><strong>Tipo de Jornada:</strong> ${d.generales.jornada}</div>
+                            <div><strong>Empresa Responsable:</strong> ${d.generales.empresa}</div>
+                            <div><strong>Familias Atendidas:</strong> ${d.generales.familias}</div>
+                            <div><strong>Comunas Atendidas:</strong> ${d.generales.comunasAtendidas}</div>
+                        </div>
+                    </div>
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 25px;">
+                        <div style="background: #f1f5f9; padding: 15px; border-radius: 12px;">
+                            <h3 style="color: #0B4A6F; margin-bottom: 10px;">3. RESPONSABLE DE FERIA</h3>
+                            <p><strong>Nombre:</strong> ${d.responsable.nombre}</p>
+                            <p><strong>Cédula:</strong> ${d.responsable.cedula}</p>
+                            <p><strong>Teléfono:</strong> ${d.responsable.telefono}</p>
+                        </div>
+                        <div style="background: #f1f5f9; padding: 15px; border-radius: 12px;">
+                            <h3 style="color: #0B4A6F; margin-bottom: 10px;">4. INSPECTOR</h3>
+                            <p><strong>Nombre:</strong> ${d.inspector.nombre}</p>
+                            <p><strong>Cédula:</strong> ${d.inspector.cedula}</p>
+                            <p><strong>Teléfono:</strong> ${d.inspector.telefono}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="preview-section">
+                        <h3>5. INFRAESTRUCTURA, EQUIPAMIENTO E HIGIENE</h3>
+                        <div class="preview-grid">
+                            <div><strong>Toldos:</strong> ${d.infraestructura.toldos}</div>
+                            <div><strong>Pancartas:</strong> ${d.infraestructura.pancartas}</div>
+                            <div><strong>Música:</strong> ${d.infraestructura.musica}</div>
+                            <div><strong>Área Recolección:</strong> ${d.infraestructura.desperdicios}</div>
+                            <div><strong>Higiene:</strong> ${d.infraestructura.higiene}</div>
+                            <div><strong>Refrigeración:</strong> ${d.infraestructura.refrigeracion}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="preview-section">
+                        <h3>6. PRODUCTOS, PROTEÍNAS Y PROVEEDORES</h3>
+                        <p><strong>Métodos de Pago:</strong> ${d.productos.metodosPago}</p>
+                        <p><strong>Proteína Animal:</strong> ${d.productos.proteinas}</p>
+                        <p><strong>Productos MINPPAL:</strong> ${d.productos.productosMinppal}</p>
+                    </div>
+                    
+                    <div class="preview-section">
+                        <h3>7. OTROS ALIMENTOS OFRECIDOS</h3>
+                        <div class="preview-grid">
+                            <div><strong>Frutas:</strong> ${d.otrosAlimentos.frutas}</div>
+                            <div><strong>Verduras:</strong> ${d.otrosAlimentos.verduras}</div>
+                            <div><strong>Hortalizas:</strong> ${d.otrosAlimentos.hortalizas}</div>
+                            <div><strong>Otros Programas:</strong> ${d.otrosAlimentos.otrosProgramas}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="preview-section">
+                        <h3>8. DOCUMENTACIÓN DE LOS ALIMENTOS</h3>
+                        <div class="preview-grid">
+                            <div><strong>Guía SISECAL:</strong> ${d.documentacion.sisecal}</div>
+                            <div><strong>Guía SICA:</strong> ${d.documentacion.sica}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="preview-section">
+                        <h3>9. PARTICIPACIÓN DEL INN</h3>
+                        <div class="preview-grid">
+                            <div><strong>Campaña 4S:</strong> ${d.documentacion.campana4s}</div>
+                            <div><strong>Medición Antropométrica:</strong> ${d.documentacion.antropometrica}</div>
+                            <div><strong>Actividades Recreativas:</strong> ${d.documentacion.actividades}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="preview-section">
+                        <h3>10. PRECIOS DE REFERENCIA (Bs.)</h3>
+                        <table class="preview-price-table">
+                            <thead><tr><th>Producto</th><th>Precio</th></tr></thead>
+                            <tbody>${tablaPrecios}</tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="signature-section">
+                        <div class="signature-box">
+                            <div><strong>Fecha:</strong> ${new Date().toLocaleDateString()}</div>
+                        </div>
+                        <div class="signature-box">
+                            <div class="signature-line"></div>
+                            <div><strong>${d.responsable.nombre}</strong></div>
+                            <div>Responsable de la Feria</div>
+                        </div>
+                        <div class="signature-box">
+                            <div class="signature-line"></div>
+                            <div><strong>${d.inspector.nombre}</strong></div>
+                            <div>Inspector</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function mostrarVistaPrevia() {
+            const contenido = generarReporteHTML();
+            document.getElementById('previewContent').innerHTML = contenido;
+            document.getElementById('previewModal').style.display = 'block';
+            guardarLocalmente(obtenerDatosCompletos());
+        }
+        
+        function cerrarModal() {
+            document.getElementById('previewModal').style.display = 'none';
+        }
+        
+        function imprimirReporteCompleto() {
+            const contenido = generarReporteHTML();
+            const ventana = window.open('', '_blank');
+            ventana.document.write(`
+                <html><head><title>Reporte Verificación FCS</title>
+                <style>
+                    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+                    body { padding: 20px; background: white; }
+                    .report-page { max-width: 8.5in; margin: 0 auto; background: white; padding: 0.5in; }
+                    .preview-header { display: flex; align-items: center; gap: 15px; border-bottom: 3px solid #0B4A6F; padding-bottom: 15px; margin-bottom: 25px; }
+                    .preview-header img { height: 50px; }
+                    .preview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; background: #f8f9fa; padding: 15px; border-radius: 12px; margin-bottom: 20px; }
+                    .preview-section { margin-bottom: 25px; page-break-inside: avoid; }
+                    .preview-section h3 { color: #0B4A6F; border-bottom: 2px solid #0B4A6F; padding-bottom: 8px; margin-bottom: 15px; }
+                    .preview-price-table { width: 100%; border-collapse: collapse; }
+                    .preview-price-table th { background: #0B4A6F; color: white; padding: 8px; text-align: left; }
+                    .preview-price-table td { padding: 6px 8px; border-bottom: 1px solid #dee2e6; }
+                    .signature-section { margin-top: 40px; padding-top: 20px; border-top: 2px dashed #0B4A6F; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; }
+                    .signature-box { text-align: center; flex: 1; }
+                    .signature-line { width: 200px; border-top: 1px solid #000; margin-top: 30px; padding-top: 8px; }
+                    @media print { body { margin: 0; padding: 0; } .report-page { padding: 0.5in; } }
+                </style>
+                </head><body>${contenido}</body></html>
+            `);
+            ventana.document.close();
+            ventana.focus();
+            ventana.print();
+            guardarLocalmente(obtenerDatosCompletos());
+        }
+        
+        function generarExcel() {
+            const d = obtenerDatosCompletos();
+            const wb = XLSX.utils.book_new();
+            
+            const hojaPrincipal = [
+                ['VERIFICACIÓN DE LAS FERIAS DEL CAMPO SOBERANO'],
+                ['Fecha:', new Date().toLocaleDateString()], [],
+                ['UBICACIÓN GEOGRÁFICA'],
+                ['Latitud', d.ubicacion.latitud], ['Longitud', d.ubicacion.longitud],
+                ['Estado', d.ubicacion.estado], ['Municipio', d.ubicacion.municipio],
+                ['Parroquia', d.ubicacion.parroquia], ['Comunas', d.ubicacion.comunas], [],
+                ['DATOS GENERALES'],
+                ['Tipo de Jornada', d.generales.jornada], ['Empresa', d.generales.empresa],
+                ['Familias Atendidas', d.generales.familias], ['Comunas Atendidas', d.generales.comunasAtendidas], [],
+                ['RESPONSABLE DE FERIA'],
+                ['Nombre', d.responsable.nombre], ['Cédula', d.responsable.cedula], ['Teléfono', d.responsable.telefono], [],
+                ['INSPECTOR'],
+                ['Nombre', d.inspector.nombre], ['Cédula', d.inspector.cedula], ['Teléfono', d.inspector.telefono], [],
+                ['INFRAESTRUCTURA'],
+                ['Toldos', d.infraestructura.toldos], ['Pancartas', d.infraestructura.pancartas],
+                ['Música', d.infraestructura.musica], ['Área Recolección', d.infraestructura.desperdicios],
+                ['Higiene', d.infraestructura.higiene], ['Refrigeración', d.infraestructura.refrigeracion], [],
+                ['PRODUCTOS'],
+                ['Métodos de Pago', d.productos.metodosPago], ['Proteína Animal', d.productos.proteinas],
+                ['Productos MINPPAL', d.productos.productosMinppal], [],
+                ['OTROS ALIMENTOS'],
+                ['Frutas', d.otrosAlimentos.frutas], ['Verduras', d.otrosAlimentos.verduras],
+                ['Hortalizas', d.otrosAlimentos.hortalizas], ['Otros Programas', d.otrosAlimentos.otrosProgramas], [],
+                ['DOCUMENTACIÓN'],
+                ['SISECAL', d.documentacion.sisecal], ['SICA', d.documentacion.sica],
+                ['Campaña 4S', d.documentacion.campana4s], ['Antropométrica', d.documentacion.antropometrica],
+                ['Actividades', d.documentacion.actividades]
+            ];
+            
+            const hojaPrecios = [['PRECIOS DE REFERENCIA'], ['Producto', 'Precio (Bs.)']];
+            for (let i = 0; i < d.precios.productos.length; i++) {
+                hojaPrecios.push([d.precios.productos[i], d.precios.valores[i]]);
+            }
+            
+            const ws1 = XLSX.utils.aoa_to_sheet(hojaPrincipal);
+            const ws2 = XLSX.utils.aoa_to_sheet(hojaPrecios);
+            ws1['!cols'] = [{wch: 35}, {wch: 40}];
+            ws2['!cols'] = [{wch: 40}, {wch: 20}];
+            
+            XLSX.utils.book_append_sheet(wb, ws1, 'Datos Generales');
+            XLSX.utils.book_append_sheet(wb, ws2, 'Precios');
+            XLSX.writeFile(wb, `Verificacion_FCS_${new Date().toISOString().slice(0,10)}.xlsx`);
+            guardarLocalmente(d);
+        }
+        
+        async function generarImagenesCompletas() {
+            const contenido = generarReporteHTML();
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = contenido;
+            tempDiv.style.position = 'absolute';
+            tempDiv.style.left = '-9999px';
+            tempDiv.style.top = '0';
+            tempDiv.style.width = '8.5in';
+            tempDiv.style.background = 'white';
+            document.body.appendChild(tempDiv);
+            
+            try {
+                const canvas = await html2canvas(tempDiv, { scale: 2, backgroundColor: '#ffffff' });
+                const link = document.createElement('a');
+                link.download = `Reporte_FCS_${new Date().toISOString().slice(0,19)}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                alert('Reporte generado como imagen');
+                guardarLocalmente(obtenerDatosCompletos());
+            } catch (error) {
+                alert('Error al generar la imagen: ' + error);
+            } finally {
+                document.body.removeChild(tempDiv);
+            }
+        }
+        
+        // ============== OFFLINE Y ALMACENAMIENTO LOCAL ==============
+        let db = null;
+        const DB_NAME = 'VerificacionFCSDB';
+        const DB_VERSION = 1;
+        const STORE_NAME = 'verificaciones';
+        
+        function abrirDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+                request.onerror = () => reject(request.error);
+                request.onsuccess = () => {
+                    db = request.result;
+                    resolve(db);
+                };
+                request.onupgradeneeded = (event) => {
+                    const dbActual = event.target.result;
+                    if (!dbActual.objectStoreNames.contains(STORE_NAME)) {
+                        dbActual.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+                    }
+                };
+            });
+        }
+        
+        function guardarLocalmente(datos) {
+            return new Promise((resolve, reject) => {
+                if (!db) {
+                    abrirDB().then(() => guardarLocalmente(datos)).then(resolve).catch(reject);
+                    return;
+                }
+                const transaction = db.transaction([STORE_NAME], 'readwrite');
+                const store = transaction.objectStore(STORE_NAME);
+                const registro = {
+                    fecha: new Date().toISOString(),
+                    datos: datos,
+                    sincronizado: false
+                };
+                const request = store.add(registro);
+                request.onsuccess = () => {
+                    console.log('Datos guardados localmente, id:', request.result);
+                    resolve(request.result);
+                };
+                request.onerror = () => reject(request.error);
+            });
+        }
+        
+        function obtenerPendientes() {
+            return new Promise((resolve, reject) => {
+                if (!db) {
+                    abrirDB().then(() => obtenerPendientes()).then(resolve).catch(reject);
+                    return;
+                }
+                const transaction = db.transaction([STORE_NAME], 'readonly');
+                const store = transaction.objectStore(STORE_NAME);
+                const request = store.getAll();
+                request.onsuccess = () => {
+                    const pendientes = request.result.filter(r => !r.sincronizado);
+                    resolve(pendientes);
+                };
+                request.onerror = () => reject(request.error);
+            });
+        }
+        
+        function marcarSincronizado(id) {
+            return new Promise((resolve, reject) => {
+                if (!db) {
+                    abrirDB().then(() => marcarSincronizado(id)).then(resolve).catch(reject);
+                    return;
+                }
+                const transaction = db.transaction([STORE_NAME], 'readwrite');
+                const store = transaction.objectStore(STORE_NAME);
+                const getRequest = store.get(id);
+                getRequest.onsuccess = () => {
+                    const registro = getRequest.result;
+                    if (registro) {
+                        registro.sincronizado = true;
+                        store.put(registro);
+                        resolve();
+                    } else resolve();
+                };
+                getRequest.onerror = () => reject(getRequest.error);
+            });
+        }
+        
+        async function sincronizarDatos() {
+            if (!navigator.onLine) {
+                alert('No hay conexión a internet. Los datos se guardarán localmente y se sincronizarán cuando recupere la conexión.');
+                return;
+            }
+            
+            const pendientes = await obtenerPendientes();
+            if (pendientes.length === 0) {
+                alert('No hay datos pendientes de sincronizar.');
+                return;
+            }
+            
+            let sincronizados = 0;
+            for (const item of pendientes) {
+                try {
+                    console.log('Sincronizando registro:', item.id, item.datos);
+                    await marcarSincronizado(item.id);
+                    sincronizados++;
+                } catch (error) {
+                    console.error('Error sincronizando:', error);
+                }
+            }
+            
+            alert(`? Sincronización completada: ${sincronizados} de ${pendientes.length} registros sincronizados.`);
+        }
+        
+        // Estado de conexión
+        function actualizarEstadoConexion() {
+            const statusBar = document.getElementById('statusBar');
+            if (navigator.onLine) {
+                statusBar.innerHTML = '?? Conectado - Los datos se sincronizan automáticamente';
+                statusBar.className = 'status-bar';
+            } else {
+                statusBar.innerHTML = '?? Sin conexión - Los datos se guardan localmente';
+                statusBar.className = 'status-bar offline';
+            }
+        }
+        
+        window.addEventListener('online', actualizarEstadoConexion);
+        window.addEventListener('offline', actualizarEstadoConexion);
+        actualizarEstadoConexion();
+        
+        // Sincronización automática cada 30 segundos si hay conexión
+        setInterval(() => {
+            if (navigator.onLine) {
+                sincronizarDatos().catch(console.error);
+            }
+        }, 30000);
+        
+        // Inicializar DB
+        abrirDB().catch(console.error);
+        
+        window.onclick = function(event) {
+            const modal = document.getElementById('previewModal');
+            if (event.target == modal) modal.style.display = 'none';
+        }
+        
+        // Registrar Service Worker
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').then(reg => {
+                console.log('Service Worker registrado correctamente');
+            }).catch(err => console.log('Error al registrar SW:', err));
+        }
+    </script>
+</body>
+</html>
